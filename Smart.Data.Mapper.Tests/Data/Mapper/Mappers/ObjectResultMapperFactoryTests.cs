@@ -1,5 +1,7 @@
 namespace Smart.Data.Mapper.Mappers;
 
+using Microsoft.Data.Sqlite;
+
 using Smart.Data.Mapper.Attributes;
 using Smart.Mock.Data;
 
@@ -54,6 +56,30 @@ public sealed class ObjectResultMapperFactoryTests
         Assert.Null(list[1].Column5);
         Assert.Equal(0, list[1].Column6);
         Assert.Equal(0, list[1].Column7);
+    }
+
+    [Fact]
+    public void MapPropertyThrowsWhenTextColumnHasInteger()
+    {
+        using var con = new SqliteConnection($"Data Source=file:{Guid.NewGuid():N}?mode=memory&cache=shared");
+        con.Open();
+        con.Execute("CREATE TABLE Data (Id int PRIMARY KEY, Text)");
+        con.Execute("INSERT INTO Data (Id, Text) VALUES (1, 'test')");
+        con.Execute("INSERT INTO Data (Id, Text) VALUES (2, 123)");
+
+        var config = new SqlMapperConfig();
+        config.ConfigureResultMapperFactories(c =>
+        {
+            c.Clear();
+            c.Add(ObjectResultMapperFactory.Instance);
+        });
+
+        Assert.Throws<InvalidCastException>(() => con.QueryList<ReferenceEntity>(config, "SELECT * FROM Data ORDER BY Id"));
+    }
+
+    private sealed class ReferenceEntity
+    {
+        public string? Text { get; set; }
     }
 
     private sealed class DataEntity

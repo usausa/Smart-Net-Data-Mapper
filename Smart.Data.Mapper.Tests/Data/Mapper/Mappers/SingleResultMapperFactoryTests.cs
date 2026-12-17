@@ -29,4 +29,16 @@ public sealed class SingleResultMapperFactoryTests
         Assert.Equal("test1", list2[0]);
         Assert.Equal("test2", list2[1]);
     }
+
+    [Fact]
+    public void QueryListThrowsWhenTextColumnHasInteger()
+    {
+        using var con = new SqliteConnection($"Data Source=file:{Guid.NewGuid():N}?mode=memory&cache=shared");
+        con.Open();
+        con.Execute("CREATE TABLE Data (Id int PRIMARY KEY, Name)");
+        con.Execute("INSERT INTO Data (Id, Name) VALUES (1, 'test')");
+        con.Execute("INSERT INTO Data (Id, Name) VALUES (2, 123)");
+
+        Assert.Throws<InvalidCastException>(() => con.QueryList<string>("SELECT Name FROM Data ORDER BY Id"));
+    }
 }

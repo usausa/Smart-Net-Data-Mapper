@@ -176,7 +176,7 @@ public sealed class EmitObjectResultMapperFactory : IResultMapperFactory
     private static T GetValue<T>(IDataRecord reader, int index)
     {
         var value = reader.GetValue(index);
-        return value is DBNull ? default! : UnsafeCastHelper.UnsafeCast<T>(value);
+        return value is DBNull ? default! : (T)value;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

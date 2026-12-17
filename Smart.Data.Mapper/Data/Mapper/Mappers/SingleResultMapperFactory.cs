@@ -65,7 +65,7 @@ public sealed class SingleResultMapperFactory : IResultMapperFactory
         public override T Map(IDataRecord record)
         {
             var value = record.GetValue(0);
-            return value is DBNull ? default! : UnsafeCastHelper.UnsafeCast<T>(value);
+            return value is DBNull ? default! : (T)value;
         }
     }
 

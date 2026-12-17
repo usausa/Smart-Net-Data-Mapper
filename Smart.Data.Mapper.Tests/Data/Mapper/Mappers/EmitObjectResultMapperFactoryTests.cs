@@ -1,5 +1,7 @@
 namespace Smart.Data.Mapper.Mappers;
 
+using Microsoft.Data.Sqlite;
+
 using Smart.Data.Mapper.Attributes;
 using Smart.Mock.Data;
 
@@ -48,6 +50,55 @@ public sealed class EmitObjectResultMapperFactoryTests
         Assert.Null(list[1].Column5);
         Assert.Equal(0, list[1].Column6);
         Assert.Equal(0, list[1].Column7);
+    }
+
+    [Fact]
+    public void MapReferenceProperty()
+    {
+        using var con = new SqliteConnection($"Data Source=file:{Guid.NewGuid():N}?mode=memory&cache=shared");
+        con.Open();
+        con.Execute("CREATE TABLE Data (Id int PRIMARY KEY, Text, Binary)");
+        con.Execute("INSERT INTO Data (Id, Text, Binary) VALUES (1, 'test', x'0102')");
+        con.Execute("INSERT INTO Data (Id, Text, Binary) VALUES (2, NULL, NULL)");
+
+        var list = con.QueryList<ReferenceEntity>("SELECT * FROM Data ORDER BY Id");
+
+        Assert.Equal(2, list.Count);
+        Assert.Equal("test", list[0].Text);
+        Assert.Equal([1, 2], list[0].Binary);
+        Assert.Null(list[1].Text);
+        Assert.Null(list[1].Binary);
+    }
+
+    [Fact]
+    public void MapPropertyThrowsWhenTextColumnHasInteger()
+    {
+        using var con = new SqliteConnection($"Data Source=file:{Guid.NewGuid():N}?mode=memory&cache=shared");
+        con.Open();
+        con.Execute("CREATE TABLE Data (Id int PRIMARY KEY, Text)");
+        con.Execute("INSERT INTO Data (Id, Text) VALUES (1, 'test')");
+        con.Execute("INSERT INTO Data (Id, Text) VALUES (2, 123)");
+
+        Assert.Throws<InvalidCastException>(() => con.QueryList<ReferenceEntity>("SELECT * FROM Data ORDER BY Id"));
+    }
+
+    [Fact]
+    public void MapPropertyThrowsWhenBinaryColumnHasText()
+    {
+        using var con = new SqliteConnection($"Data Source=file:{Guid.NewGuid():N}?mode=memory&cache=shared");
+        con.Open();
+        con.Execute("CREATE TABLE Data (Id int PRIMARY KEY, Binary)");
+        con.Execute("INSERT INTO Data (Id, Binary) VALUES (1, x'0102')");
+        con.Execute("INSERT INTO Data (Id, Binary) VALUES (2, 'test')");
+
+        Assert.Throws<InvalidCastException>(() => con.QueryList<ReferenceEntity>("SELECT * FROM Data ORDER BY Id"));
+    }
+
+    private sealed class ReferenceEntity
+    {
+        public string? Text { get; set; }
+
+        public byte[]? Binary { get; set; }
     }
 
     private sealed class DataEntity
